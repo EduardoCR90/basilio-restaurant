@@ -1,0 +1,24 @@
+{
+  "configuration_hash": "59d864c5a663e80bc8a85611cf26fe659f9961ede12c437e8db571a2dcb78512",
+  "deployment": {
+    "provisioning_endpoint": "https://wanrzgumoamryuybmopa.supabase.co/functions/v1/astro-provisioning",
+    "publication_endpoint": "https://wanrzgumoamryuybmopa.supabase.co/functions/v1/publications"
+  },
+  "format": 1,
+  "repository": "EduardoCR90/basilio-restaurant",
+  "request_id": "93866736-ce3d-495c-a36d-d0ea3162e118",
+  "sanity": {
+    "dataset": "production",
+    "project_id": "xwqfvidd"
+  },
+  "specification_hash": "e1f4999f6ca797061ebd23980c2d8265ef0dcddbcf0c97f70e0457893bd1da5f",
+  "template": {
+    "configuration_contract": 1,
+    "content_contract": "salitre-v1",
+    "distribution_hash": "3a1f8059edb341cb56c3596a90d3273b3f6b7e28d2bebe3195b51a74c869ede6",
+    "source_commit": "9ca28ae392589adc0f6433b7428fbb7fd150194d",
+    "template_key": "restaurant-editorial",
+    "version": "0.15.0",
+    "visual_contract": 2
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "restaurant": {
+    "name": "Basilio",
+    "slug": "basilio"
+  },
+  "modules": [
+    {
+      "key": "content_management",
+      "granted": true,
+      "enabled": true
+    }
+  ]
+}
