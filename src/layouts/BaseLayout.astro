@@ -1,0 +1,96 @@
+---
+import {dictionary,openGraphLocales} from '../lib/i18n';
+import type {Language} from '../types/localization';
+import {siteCopy} from '../lib/editorial';
+import { ClientRouter, fade } from 'astro:transitions';
+import {getNavigation,getHomeHref,getPageBySlug} from '../lib/pages';
+import { getImage } from 'astro:assets';
+import {restaurantFavicon, logoSocialImage} from '../lib/branding';
+import {themeVariables} from '../types/restaurant';
+import { pathFor } from '../lib/paths';
+import '../styles/global.css';
+import '../styles/presets.css';
+import ClosureNotice from '../components/ClosureNotice.astro';
+import Header from '../components/Header.astro';
+import CookieConsent from '../components/CookieConsent.astro';
+import {analyticsPage} from '../lib/analytics';
+import {legalPublicationReady} from '../types/legal';
+import Footer from '../components/Footer.astro';
+import type { ContentResult } from '../types/content';
+interface Props { data: ContentResult; slug: string; pageOverride?:ContentResult['content']['pages'][number]; }
+const { data, slug } = Astro.props;
+const { settings } = data.content;
+const favicon = await restaurantFavicon(settings.logo?.url);
+const page = Astro.props.pageOverride || getPageBySlug(data.content,slug)!;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const post = slug.startsWith('blog/') ? data.content.posts.find(item=>`blog/${item.slug}`===slug) : undefined;
+const cmsSocialImage = data.source === 'sanity' || post ? page.seo.image || settings.socialImage : undefined;
+const fallback = data.presentation?.socialImage || {path:'/og-default.png',alt:'{name}',type:'image/png',width:1200,height:630};
+const inheritedSocial = !cmsSocialImage && favicon.type === 'image/png' ? logoSocialImage(settings.logo) : undefined;
+const optimizedSocial = inheritedSocial ? await getImage({
+  src: inheritedSocial.url, width: inheritedSocial.width, height: inheritedSocial.height, format: 'png', layout: 'none',
+}) : undefined;
+const socialImage = cmsSocialImage?.url || (optimizedSocial ? new URL(optimizedSocial.src, Astro.site).href : new URL(pathFor(fallback.path), Astro.site).href);
+const socialAlt = cmsSocialImage?.alt || inheritedSocial?.alt || fallback.alt.replaceAll('{name}',settings.name);
+const socialMetadata = inheritedSocial || fallback;
+const demo = data.source === 'demo' || settings.isFictional || canonical.hostname.endsWith('.example');
+const locale=data.content.locale ?? 'es';
+const copy=dictionary(locale);
+const alternatives=Object.entries(data.alternateRoutes ?? {}) as [Language,string][];
+const localized = alternatives.length>1;
+const analyticsId = data.analyticsEndpoint && data.content.legal && legalPublicationReady(data.content.legal) ? data.analyticsId : undefined;
+const analyticsRoute = analyticsId ? await analyticsPage(slug) : undefined;
+
+---
+<!doctype html>
+<html lang={locale} data-analytics-id={analyticsId} data-analytics-page={analyticsRoute} data-analytics-endpoint={analyticsId ? data.analyticsEndpoint : undefined} style={themeVariables(settings.theme)} data-theme={settings.theme.name} data-preset={settings.theme.preset} data-button={settings.theme.button} data-cards={settings.theme.cards} transition:animate="none">
+<head>
+ <!-- Codificación y viewport primero; metadatos esenciales antes de recursos y scripts. -->
+ <meta charset="UTF-8"/>
+ {analyticsId && <meta name="referrer" content="strict-origin"/>}
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <title>{page.seo.title}</title>
+ <meta name="description" content={page.seo.description}/>
+ <link rel="canonical" href={canonical}/>
+ {localized && !demo && !page.noindex && alternatives.map(([language,path])=><link rel="alternate" hreflang={language} href={new URL(pathFor(path),Astro.site)}/>)}
+ {localized && !demo && !page.noindex && data.alternateRoutes?.es && <link rel="alternate" hreflang="x-default" href={new URL(pathFor(data.alternateRoutes.es),Astro.site)}/>}
+
+ {(demo || page.noindex) && <meta name="robots" content="noindex, follow"/>}
+ <meta name="theme-color" content={settings.theme.colors?.background ?? settings.theme.paper}/>
+ <meta name="color-scheme" content="light"/>
+
+ <!-- Siempre presentes en el HTML estático para los crawlers de redes sociales. -->
+ <meta property="og:type" content={post ? "article" : "website"}/>
+ <meta property="og:locale" content={openGraphLocales[locale]}/>
+ <meta property="og:site_name" content={settings.name}/>
+ <meta property="og:title" content={page.seo.title}/>
+ <meta property="og:description" content={page.seo.description}/>
+ <meta property="og:url" content={canonical}/>
+ <meta property="og:image" content={socialImage}/>
+ <meta property="og:image:secure_url" content={socialImage}/>
+ <meta property="og:image:alt" content={socialAlt}/>
+ {!cmsSocialImage && <>
+  <meta property="og:image:type" content={socialMetadata.type}/>
+  <meta property="og:image:width" content={String(socialMetadata.width)}/>
+  <meta property="og:image:height" content={String(socialMetadata.height)}/>
+ </>}
+ <meta name="twitter:card" content="summary_large_image"/>
+ <meta name="twitter:title" content={page.seo.title}/>
+ <meta name="twitter:description" content={page.seo.description}/>
+ <meta name="twitter:image" content={socialImage}/>
+ <meta name="twitter:image:alt" content={socialAlt}/>
+
+ <link rel="icon" href={favicon.href} type={favicon.type}/>
+ {(data.presentation?.imageOrigins || []).map(origin => <link rel="preconnect" href={origin}/>)}
+ {!demo && <script type="application/ld+json" set:html={JSON.stringify({'@context':'https://schema.org','@type':'Restaurant',name:settings.name,address:settings.address,telephone:settings.phone,url:new URL(pathFor('/'),Astro.site).href}).replaceAll('<','\\u003c')}/>}
+ <ClientRouter fallback="animate"/>
+</head><body id="top">
+ <a class="skip-link" href="#contenido">{copy.skip}</a>
+ {settings.closures?.dates.length ? <ClosureNotice {...settings.closures} locale={locale}/> : null}
+ <Header variant={settings.theme.header} signature={siteCopy(settings).signature} name={settings.name} links={getNavigation(data.content)} logo={settings.logo} homeHref={getHomeHref(data.content)}
+   languages={localized ? alternatives.map(([language,path]) => ({language, href:pathFor(path)})) : []}/>
+ {data.source === 'demo' && <aside class="demo-notice">{data.warning || copy.demo}</aside>}
+ <main id="contenido" transition:name="page-content" transition:animate={fade({ duration: '300ms' })}><slot/></main>
+ <Footer analytics={!!analyticsId} content={data.content} homeHref={getHomeHref(data.content)}/>
+ {analyticsId && <CookieConsent tenant={data.tenantKey || Astro.site?.hostname || "restaurant"}/>}
+</body></html>

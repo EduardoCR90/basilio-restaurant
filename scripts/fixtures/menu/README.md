@@ -1,0 +1,1 @@
+Fotografías gastronómicas sintéticas reutilizadas de la validación del catálogo de presets. Se sirven por interceptación local en Playwright para que las capturas sean reproducibles y no dependan del CMS ni de un CDN.

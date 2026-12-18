@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HomePage from './HomePage.astro';
+import MenuPage from './MenuPage.astro';
+import StoryPage from './StoryPage.astro';
+import ContactPage from './ContactPage.astro';
+import Gallery from './Gallery.astro';
+import BlockRenderer from './blocks/BlockRenderer.astro';
+import BlogPage from './BlogPage.astro';
+import LegalPage from './LegalPage.astro';
+import { legalRoutes, type LegalSlug } from '../types/legal';
+import PageIntro from './PageIntro.astro';
+import { getPublishedPages } from '../lib/pages';
+import { routeForSlug } from '../types/routes';
+import type {ContentResult,Content} from '../types/content';
+interface Props {data:ContentResult;page:Content['pages'][number];}
+const {data,page}=Astro.props;
+Object.assign(Astro.locals,{locale:data.content.locale ?? "es",localizedPaths:new Set(getPublishedPages(data.content).map(item=>routeForSlug(item.slug))),primaryPaths:new Set(data.primaryPaths)});
+const templates={inicio:HomePage,carta:MenuPage,restaurante:StoryPage,reservas:ContactPage};
+const legalSlug=Object.hasOwn(legalRoutes,page.slug) && !data.content.pages.some(original=>original.slug===page.slug && original.status==='published') ? page.slug as LegalSlug : null;
+const blog = data.content.blogEnabled && !data.content.pages.some(original=>original.slug==='blog' && original.status==='published') && (page.slug==='blog' || page.slug.startsWith('blog/'));
+const gallery = page.slug === "galeria" && !data.content.pages.some(original=>original.slug==="galeria");
+const Template=Object.hasOwn(templates,page.slug)?templates[page.slug as keyof typeof templates]:undefined;
+---
+<BaseLayout data={data} slug={page.slug}>
+{gallery ? <><PageIntro {...page}/><section class="gallery wrap"><Gallery images={data.content.gallery} numbered variant={data.content.settings.theme.gallery}/></section></> : blog ? <BlogPage data={data} slug={page.slug}/> : legalSlug && data.content.legal ? <LegalPage analytics={!!data.analyticsId && !!data.analyticsEndpoint} slug={legalSlug} legal={data.content.legal}/> : page.blocks?.length||!Template?<><PageIntro {...page}/><BlockRenderer blocks={page.blocks||[]} content={data.content} menuNavigation={page.slug === "carta"} menuAnchors={data.menuAnchors}/></>:<Template data={data}/>}
+</BaseLayout>

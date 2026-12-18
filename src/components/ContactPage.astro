@@ -1,0 +1,31 @@
+---
+import { openingDayLabel } from "../lib/scheduling";
+import LinkArrow from "./LinkArrow.astro";
+import {dictionary,uiCopy} from "../lib/i18n";
+import {sectionEnabled} from '../lib/editorial';
+import {pageCopy} from '../lib/editorial';
+import EditorialHeading from './EditorialHeading.astro';
+import PageIntro from '../components/PageIntro.astro';
+import Photo from '../components/Photo.astro';
+import type { ContentResult } from '../types/content';
+interface Props {data:ContentResult;}
+const {data} = Astro.props;
+const { settings } = data.content;
+const page = data.content.pages.find(p => p.slug === 'reservas')!;
+const copy=pageCopy(page);
+const canReserve = data.source === 'sanity' && !settings.isFictional && settings.reservationUrl;
+---
+
+ <PageIntro {...page}/>
+ {sectionEnabled(page,'contact') && <section class="contact-layout wrap" aria-label={uiCopy(data.content.locale).bookingAndContact}><div class="contact-photo">{page.image && <Photo image={page.image} eager/>}</div><div class="contact-details">
+ <div><p class="eyebrow">{copy.contact.eyebrow}</p><h2><EditorialHeading heading={copy.contact.heading}/></h2>{canReserve ? <a class="button" href={settings.reservationUrl!} target="_blank" rel="noopener noreferrer">{copy.contact.providerLabel} <LinkArrow/></a> : <p class="reservation-status">{copy.contact.unavailable}</p>}</div>
+ {settings.hours.length>0 && <div><h3>{copy.contact.hoursTitle}</h3><dl class="hours">{settings.hours.map(hour => <div><dt>{openingDayLabel(hour, data.content.locale ?? 'es')}</dt><dd>{hour.time}</dd></div>)}</dl></div>}
+ {(settings.address || settings.email || settings.phone) && <div><h3>{copy.contact.addressTitle}</h3><address>
+  {settings.address && <div>{settings.address}</div>}
+  {settings.email && <div>{settings.isFictional ? settings.email : <a href={`mailto:${settings.email}`}>{settings.email}</a>}</div>}
+  {settings.phone && <div>{settings.isFictional ? settings.phone : <a href={`tel:${settings.phone.replace(/[^+0-9]/g,'')}`}>{settings.phone}</a>}</div>}
+ </address></div>}
+ {settings.isFictional && <p class="contact-disclaimer">{data.content.locale ? dictionary(data.content.locale).demo : 'Web de demostración. El restaurante debe confirmar sus datos de contacto y horarios antes de abrir al público.'}</p>}
+
+ </div></section>}
+

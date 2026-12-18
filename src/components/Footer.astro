@@ -1,0 +1,54 @@
+---
+import { openingDayLabel } from "../lib/scheduling";
+import BrandMark from './BrandMark.astro';
+import { uiCopy } from "../lib/i18n";
+import type { Language } from "../types/localization";
+import {legalPublicationReady,legalRoutes} from '../types/legal';
+import {resolveVariant} from '../types/visual';
+import {siteCopy} from '../lib/editorial';
+import EditorialLink from './EditorialLink.astro';
+import { localizedPath } from '../lib/paths';
+import type { Content } from '../types/content';
+interface Props { analytics?: boolean; content:Content; homeHref?:string; }
+const {content,homeHref} = Astro.props;
+const {settings}=content;
+const copy=siteCopy(settings).footer;
+const pathFor=(path:string)=>localizedPath(path, Astro.locals);
+const {locale = "es", primaryPaths} = Astro.locals as { locale?: Language; primaryPaths?: Set<string> };
+const localLegal = !!content.legal && legalPublicationReady(content.legal);
+const legalLinks = Object.keys(legalRoutes).filter(slug => localLegal || primaryPaths?.has('/'+slug+'/'));
+const labels = uiCopy(locale);
+const legalLabels: Record<string, string> = {
+  "aviso-legal": labels.notice,
+  privacidad: labels.privacyPolicy,
+  cookies: labels.cookiePolicy,
+};
+
+---
+<footer data-variant={resolveVariant('footer',settings.theme.footer)} class="site-footer wrap">
+ <div class="footer-top"><a class="wordmark" href={homeHref ? pathFor(homeHref) : undefined} data-astro-prefetch aria-label={settings.name}><BrandMark name={settings.name} logo={settings.logo}/></a><p>{settings.tagline}<br/>{copy.line}</p><EditorialLink content={content} link={copy.link}/></div>
+ <div class="footer-details">
+   {!settings.isFictional && <address>{settings.address}<br/><a href={`mailto:${settings.email}`}>{settings.email}</a>
+     {settings.phone && <><br/><a href={`tel:${settings.phone.replace(/[^+0-9]/g,'')}`}>{settings.phone}</a></>}
+   </address>}
+   {!settings.isFictional && settings.hours.length > 0 && <ul aria-label={uiCopy(locale).hours}>
+     {settings.hours.map(period=><li>{openingDayLabel(period, locale)} · {period.time}</li>)}
+   </ul>}
+   {(Astro.props.analytics || legalLinks.length > 0) &&
+     <nav aria-label={labels.legal}>
+       {legalLinks.map(slug =>
+         <a href={pathFor('/'+slug+'/')} hreflang={localLegal ? locale : "es"}>{legalLabels[slug]}</a>)}
+       {Astro.props.analytics && <button type="button" data-open-cookie-consent>{uiCopy(locale).cookieSettings}</button>}
+     </nav>}
+ </div>
+ <div class="footer-bottom"><span>© {new Date().getFullYear()} {settings.name}</span><a href="#top">{copy.backToTop} ↑</a></div>
+</footer>
+
+<style>
+.footer-details{display:flex;flex-wrap:wrap;gap:1.75rem;padding-block:1.25rem}
+.footer-details:empty{display:none}
+.footer-details ul{list-style:none;padding:0;margin:0}
+.footer-details nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:.65rem 1.25rem}
+.footer-details button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.footer-details :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:4px}
+</style>

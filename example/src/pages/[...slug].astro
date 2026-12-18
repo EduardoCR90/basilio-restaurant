@@ -1,0 +1,12 @@
+---
+import { getContent } from '../lib/content';
+import { staticRestaurantRoutes } from '../../../src/lib/pages';
+import RestaurantPage from '../../../src/components/RestaurantPage.astro';
+export async function getStaticPaths() {
+  const data = await getContent();
+  return staticRestaurantRoutes(data).map(({params,props})=>({params,props}));
+}
+
+const {data,page}=Astro.props;
+---
+<RestaurantPage data={data} page={page}/>

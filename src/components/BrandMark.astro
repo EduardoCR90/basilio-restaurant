@@ -1,0 +1,35 @@
+---
+import {restaurantLogoUrl} from '../lib/branding';
+interface Props { name: string; logo?: { url: string; alt: string } | null }
+const {name, logo} = Astro.props;
+const image = restaurantLogoUrl(logo?.url, 360);
+---
+{image ? <img class="restaurant-brand-image" src={image} alt={logo?.alt || name} width="160" height="64" decoding="async" /> :
+  <b class="restaurant-brand-fallback">
+    <svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true" focusable="false">
+      <path d="M7.5 8v5a4 4 0 0 0 8 0V8m-4 0v16m12 0V8c-3 1-4.5 3.8-4.5 8.5h4.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>
+    </svg>
+    {name}
+  </b>}
+<style>
+.restaurant-brand-image {
+  display:block;
+  inline-size: min(10rem, 100%);
+  block-size: clamp(2.6rem, 5vw, 4rem);
+  object-fit: contain;
+  object-position: left center;
+  background: transparent;
+}
+:global(.site-header[data-variant="centered"]) .restaurant-brand-image { margin-inline:auto; object-position:center; }
+.restaurant-brand-fallback {
+  display:inline-flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:.25em;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align:inherit;
+}
+.restaurant-brand-fallback svg { flex:none; }
+</style>

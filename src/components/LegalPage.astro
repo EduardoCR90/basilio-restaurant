@@ -1,0 +1,39 @@
+---
+import {uiCopy,dictionary} from "../lib/i18n";
+import type {Language} from "../types/localization";
+import {legalRoutes,type LegalSettings,type LegalSlug} from "../types/legal";
+import {consentRetentionMonths} from "../lib/consent";
+interface Props { analytics?: boolean; slug:LegalSlug; legal:LegalSettings; }
+const {slug,legal}=Astro.props;
+const labels=uiCopy((Astro.locals as {locale?:Language}).locale);
+const {field}=legalRoutes[slug];
+const title={"aviso-legal":labels.notice,privacidad:labels.privacyPolicy,cookies:labels.cookiePolicy}[slug];
+const paragraphs=(legal[field]||"").split(/\n\s*\n/).filter(Boolean);
+---
+<article class="wrap legal-page">
+  <h1>{title}</h1>
+  {slug==="aviso-legal" && <dl>
+    <dt>{labels.owner}</dt><dd>{legal.ownerName}</dd>
+    <dt>NIF/CIF</dt><dd>{legal.taxId}</dd>
+    <dt>{labels.address}</dt><dd>{legal.fiscalAddress}</dd>
+    <dt>{dictionary((Astro.locals as {locale?:Language}).locale).contact}</dt><dd><a href={`mailto:${legal.email}`}>{legal.email}</a></dd>
+    {legal.registration && <><dt>{labels.registration}</dt><dd>{legal.registration}</dd></>}
+  </dl>}
+  {slug==="privacidad" && <p><strong>{labels.controller}</strong> {legal.controller} · <a href={`mailto:${legal.email}`}>{legal.email}</a></p>}
+  {paragraphs.map(paragraph=><p>{paragraph}</p>)}
+  {slug==="cookies" && Astro.props.analytics && <p>Las preferencias se guardan en este navegador durante un máximo de {consentRetentionMonths} meses. Puedes cambiarlas desde el pie de página. Google Analytics 4 solo se activa si aceptas. El navegador guarda un identificador de analítica cuando das tu permiso para medir visitas e interacciones. Al retirarlo se detiene la medición y se elimina ese identificador, junto con las cookies de analítica anteriores accesibles desde esta web.</p>}
+  {(slug==="cookies" || slug==="privacidad") && !!legal.services?.length && <section>
+    <h2>{labels.thirdParty}</h2>
+    <ul>{legal.services.map(service=><li><strong>{service.provider}</strong> · {service.purpose}
+      {service.storage && <p>{labels.storage} · {service.storage}</p>}
+      {service.duration && <p>{labels.duration} · {service.duration}</p>}
+      {service.privacyUrl && <a href={service.privacyUrl}>{labels.privacy} · {service.provider}</a>}
+    </li>)}</ul>
+  </section>}
+</article>
+<style>
+  .legal-page{max-width:75ch;padding-block:var(--space);overflow-wrap:anywhere}
+  .legal-page p{white-space:pre-line}
+  dl{display:grid;grid-template-columns:max-content 1fr;gap:.45rem 1rem;margin-block:1.75rem}
+  dt{font-weight:600}dd{margin:0}
+</style>

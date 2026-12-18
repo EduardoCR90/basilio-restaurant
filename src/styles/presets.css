@@ -1,0 +1,159 @@
+/* Extended presets. Existing installations and the three original presets use global.css. */
+:where([data-preset="kanso"], [data-preset="forno"], [data-preset="distrito"], [data-preset="taberna"], [data-preset="lagar"], [data-preset="atlantico"]) {
+  .site-header nav,
+  .footer-top,
+  .footer-details,
+  .hero-heading,
+  .hero-note,
+  .block-hero > * {
+    min-inline-size: 0;
+  }
+  .menu-dish {
+    min-inline-size: 0;
+  }
+}
+
+/* Kanso · a framed landscape, spacious lines and quiet typography. */
+[data-preset="kanso"] {
+  .site-header {
+    padding-block: 1.6rem .5rem;
+    gap: .4rem;
+  }
+  .site-header .wordmark {
+    font-size: clamp(2rem, 3vw, 3rem);
+    letter-spacing: -.025em;
+  }
+  .site-header nav {
+    border-block-start: 1px solid var(--line);
+    width: min(100%, 42rem);
+    justify-content: center;
+  }
+  .hero[data-variant], .block-hero {
+    display: block;
+    text-align: center;
+    max-inline-size: 67rem;
+    margin-inline: auto;
+  }
+  .hero-heading h1, .block-hero h2 {
+    font-size: clamp(3rem, 7vw, 6.4rem);
+    margin-inline: auto;
+    font-weight: 400;
+  }
+  .hero-photo { margin: 2rem auto 0; }
+  .hero-photo img, .block-hero img { inline-size: 100%; aspect-ratio: 2.45; height: auto; filter: none; }
+  .hero-note { display: block; margin-inline: auto; max-inline-size: 35rem; padding: 1.5rem 0 0; }
+  .hero-note :is(.coordinate, br) { display: none; }
+  .concept { max-inline-size: 60rem; margin-inline: auto; }
+  .menu-layout[data-variant] { grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr); max-inline-size: 73rem; margin-inline: auto; }
+  .menu-section h2 { font-size: clamp(2.2rem, 4vw, 3.8rem); }
+  .menu-dish { border-block: 0; border-block-end: 1px solid var(--line); }
+  .site-footer .footer-top { padding-bottom: 1.25rem; }
+}
+
+/* Forno · trattoria masthead, a framed cover and open two-column menu. */
+[data-preset="forno"] {
+  h1, h2, h3 { font-family: "Palatino Linotype", Palatino, Georgia, serif; }
+  .site-header { border-block-end: 3px double var(--line); padding-block: 1rem .5rem; gap: .4rem; }
+  .site-header nav { justify-content: center; }
+  .hero[data-variant] { display: flex; padding-top: 1rem; text-align: center; gap: 0; }
+  .hero[data-variant] .hero-photo { order: 0; margin: 0; }
+  .hero[data-variant] .hero-photo img { height: clamp(15rem, 39vw, 33rem); filter: none; border: 1px solid var(--line); }
+  .hero[data-variant] .hero-heading { max-width: 46rem; margin: 0 auto -1.2rem; z-index: 1; background: var(--paper); padding: 1.2rem 2rem; }
+  .hero-heading h1 { font-size: clamp(3rem, 7.5vw, 7.1rem); }
+  .hero-note { display: block; max-width: 40rem; margin-inline: auto; padding: 1rem 0 0; }
+  .hero-note .coordinate { display: none; }
+  .block-hero { text-align: center; border: 3px double var(--line); }
+  .block-hero img { width: min(100%, 68rem); height: auto; aspect-ratio: 2.05; }
+  .menu-index { border-block: 3px double var(--line); padding-block: .45rem; }
+  .menu-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .menu-section { border-inline-start: 1px solid var(--line); padding-inline: 1rem; margin-block: 0 2rem; }
+  .menu-disclaimer { grid-column: 1 / -1; }
+  .site-footer { border-block-start: 4px double var(--line); }
+}
+
+/* Distrito · high contrast type, exposed grid, oversized rectangular photography. */
+[data-preset="distrito"] {
+  h1, h2, h3 { font-weight: 800; letter-spacing: -.065em; }
+  .site-header .wordmark { font-weight: 900; text-transform: uppercase; }
+  .site-header nav a[aria-current] { border-width: 3px; }
+  .hero[data-variant], .block-hero.variant-split { grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); gap: 1rem 2rem; }
+  .hero[data-variant] { padding-block: 1.5rem 3rem; }
+  .hero-heading, .block-hero h2 { align-self: end; }
+  .hero-heading h1 { font-size: clamp(3rem, 7.5vw, 8rem); overflow-wrap: anywhere; }
+  .hero[data-variant] .hero-photo img, .block-hero.variant-split img { min-height: 19rem; max-height: 38rem; aspect-ratio: 1.16; height: auto; width: 100%; filter: none; }
+  .hero[data-variant] .hero-note { align-self: start; border-block-start: 3px solid var(--line); }
+  .hero-note .coordinate { display: none; }
+  .menu-index { border-block: 2px solid var(--line); padding-block: .4rem; }
+  .menu-dish .price { font-weight: bold; border-block-end: 2px solid var(--line); }
+  .concept { border-block: 2px solid var(--line); }
+  .site-footer .footer-top { border-block-end: 1px solid currentColor; margin-bottom: 1.25rem; }
+}
+
+/* Taberna · an intimate counter, shorter rows and traditional typography. */
+[data-preset="taberna"] {
+  h1, h2, h3 { font-family: "Book Antiqua", "Palatino Linotype", Georgia, serif; }
+  .site-header .wordmark { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3.5rem); }
+  .site-header .wordmark span { letter-spacing: .16em; }
+  .hero[data-variant], .block-hero.variant-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2.5rem; }
+  .hero[data-variant] .hero-photo img, .block-hero.variant-split img { height: auto; aspect-ratio: 4 / 3; border-radius: .6rem; filter: none; }
+  .hero[data-variant] .hero-note { padding: .8rem 1rem; background: var(--surface); }
+  .story-copy { border-inline-start: 3px solid var(--line); }
+  .menu-index { border-block-end: 1px solid var(--line); padding-block: .45rem; }
+  .menu-section { max-width: 62rem; margin-inline: auto; }
+  .menu-dish { border-block: 0; border-block-end: 1px dashed var(--line); }
+  .site-footer { border-block-start: 2px solid var(--line); }
+}
+
+/* Lagar · timber-like bands, a portrait-first home and stacked category panels. */
+[data-preset="lagar"] {
+  .site-header { border-block-end: 4px double var(--line); }
+  .site-header nav { font-weight: 700; }
+  .hero[data-variant] { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); column-gap: 2rem; }
+  .hero[data-variant] .hero-photo { grid-column: 1; grid-row: 1 / span 2; }
+  .hero[data-variant] .hero-heading, .hero[data-variant] .hero-note { grid-column: 2; }
+  .hero[data-variant] .hero-photo img { width: 100%; height: auto; aspect-ratio: 4 / 5; filter: none; border: 4px double var(--line); }
+  .hero-heading h1 { font-size: clamp(3rem, 6.5vw, 6.7rem); }
+  .block-hero.variant-split img { grid-column: 1; height: auto; aspect-ratio: 4 / 5; border: 4px double var(--line); }
+  .block-hero.variant-split > :not(img) { grid-column: 2; }
+  .menu-index { padding-block: .5rem; border-block: 1px solid var(--line); }
+  .menu-section { background: var(--surface); padding: clamp(1rem, 4vw, 2rem); margin-block: 0 1.5rem; }
+  .menu-section h2 { border-block-end: 3px double var(--line); padding-bottom: .45rem; }
+  .site-footer { border-block-start: 4px double var(--line); }
+}
+
+/* Atlántico · coastal panorama, airy type and a two-column season list. */
+[data-preset="atlantico"] {
+  h1, h2, h3 { font-family: Georgia, serif; font-weight: 400; letter-spacing: -.035em; }
+  .site-header .wordmark { font: 400 clamp(2rem, 4vw, 3.2rem)/1 Georgia, serif; letter-spacing: -.035em; }
+  .hero[data-variant] .hero-photo img { height: clamp(17rem, 42vw, 35rem); filter: none; }
+  .hero[data-variant] .hero-heading { margin-top: -3rem; border-block-end: 2px solid var(--line); }
+  .hero-heading h1 { font-size: clamp(3rem, 7.2vw, 7rem); }
+  .hero[data-variant] .hero-note { display: block; }
+  .hero-note .coordinate { display: none; }
+  .block-hero.variant-cover > img { height: clamp(16rem, 42vw, 35rem); }
+  .block-hero.variant-cover > h2 { border-block-end: 2px solid var(--line); }
+  .menu-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .menu-index { border-block-end: 1px solid var(--line); padding-block: .45rem; }
+  .menu-section h2 { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3.4rem); }
+  .menu-disclaimer { grid-column: 1 / -1; }
+  .site-footer { padding-block: 3rem 1.5rem; }
+}
+
+@media (max-width: 700px) {
+  :is([data-preset="kanso"], [data-preset="forno"], [data-preset="distrito"], [data-preset="taberna"], [data-preset="lagar"], [data-preset="atlantico"]) {
+    .site-header nav { justify-content: flex-start; gap: .25rem .9rem; }
+    .site-header nav a { min-height: 44px; }
+    .hero[data-variant] { padding-bottom: 2.4rem; }
+    .hero-heading h1 { font-size: clamp(2.5rem, 10vw, 4.5rem); }
+    .hero-note { padding: 1rem 0 0; display: block; }
+    .menu-content { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+    .menu-dish p { min-width: 0; }
+  }
+  [data-preset="kanso"] .menu-layout[data-variant] { display: block; }
+  [data-preset="kanso"] .site-header nav, [data-preset="forno"] .site-header nav { justify-content: center; }
+  [data-preset="kanso"] .hero-photo img, [data-preset="kanso"] .block-hero img { aspect-ratio: 4 / 3; }
+  [data-preset="forno"] .hero[data-variant] .hero-heading { padding-inline: .5rem; }
+  [data-preset="atlantico"] .hero[data-variant] .hero-heading { margin-top: 0; }
+  [data-preset="lagar"] .hero[data-variant] .hero-photo { order: 0; margin: .25rem 0; }
+  [data-preset="lagar"] .hero[data-variant] .hero-photo img { aspect-ratio: 4 / 3; }
+}

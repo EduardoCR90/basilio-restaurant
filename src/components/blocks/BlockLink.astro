@@ -1,0 +1,8 @@
+---
+import LinkArrow from "../LinkArrow.astro";
+import {editorialHref} from '../../lib/paths';
+interface Props {link:{href:string;label:string};}
+const {link} = Astro.props;
+const href = editorialHref(link.href, Astro.locals, Astro.site);
+---
+{href && <a class="text-link" href={href}>{link.label} <LinkArrow/></a>}

@@ -1,0 +1,8 @@
+---
+import type { EditorialImage } from '../types/content';
+interface Props { image: EditorialImage; eager?: boolean; class?: string; sizes?: string; widths?: number[]; dimensions?: [number, number]; }
+const { image, eager = false, class: className, sizes = '(max-width: 700px) 100vw, 60vw', widths = [480,800,1200,1800,2400], dimensions = [1600,1100] } = Astro.props;
+const supported = ['images.unsplash.com', 'cdn.sanity.io'].includes(new URL(image.url).hostname);
+function sized(width: number) { const url = new URL(image.url); if (supported) { url.searchParams.set('w', String(width)); url.searchParams.set('auto', 'format'); url.searchParams.set('fit', 'max'); } return url.toString(); }
+---
+<img class={className} src={sized(Astro.props.widths ? (widths[1] ?? dimensions[0]) : 1440)} srcset={supported ? widths.map(w => `${sized(w)} ${w}w`).join(', ') : undefined} sizes={sizes} alt={image.alt} width={dimensions[0]} height={dimensions[1]} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} decoding="async" />

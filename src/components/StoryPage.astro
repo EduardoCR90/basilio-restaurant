@@ -1,0 +1,23 @@
+---
+import Gallery from './Gallery.astro';
+import {sectionEnabled} from '../lib/editorial';
+import {pageCopy} from '../lib/editorial';
+import EditorialHeading from './EditorialHeading.astro';
+import PageIntro from '../components/PageIntro.astro';
+import Photo from '../components/Photo.astro';
+import ReservationCTA from '../components/ReservationCTA.astro';
+import type { ContentResult } from '../types/content';
+interface Props {data:ContentResult;}
+const {data} = Astro.props;
+const { story, gallery, settings } = data.content;
+const page = data.content.pages.find(p => p.slug === 'restaurante')!;
+const copy=pageCopy(page);
+---
+
+ <PageIntro {...page}/>
+ {page.image && sectionEnabled(page,'hero') && <div class="wide-photo wrap"><Photo image={page.image} eager sizes="100vw"/></div>}
+ {story && sectionEnabled(page,'story') && <section class="concept wrap"><p class="eyebrow">{copy.story.eyebrow}</p><div><h2 class="preserve-lines">{story.title}</h2><p class="body-copy">{story.body}</p><p class="body-copy">{story.philosophy}</p></div></section>}
+ {story && (story.chefName || story.chefBio) && sectionEnabled(page,'chef') && <section class="chef-section wrap"><div>{story.image && <Photo image={story.image}/>}</div><div><p class="eyebrow">{copy.chef.eyebrow}</p><h2>{story.chefName}</h2><p>{story.chefBio}</p>{settings.isFictional && <small>Personaje y trayectoria ficticios para este proyecto.</small>}</div></section>}
+ {sectionEnabled(page,'gallery') && <section class="gallery wrap" aria-labelledby="gallery-title"><div class="section-heading"><p class="eyebrow">{copy.gallery.eyebrow}</p><h2 id="gallery-title"><EditorialHeading heading={copy.gallery.heading}/></h2></div><Gallery images={gallery} numbered variant={settings.theme.gallery}/>{gallery.length === 0 && <p class="empty-state">{copy.gallery.empty}</p>}</section>}
+ {sectionEnabled(page,'reservation') && <ReservationCTA content={data.content}/>}
+

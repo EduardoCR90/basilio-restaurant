@@ -1,0 +1,72 @@
+---
+import BrandMark from './BrandMark.astro';
+import { dictionary } from "../lib/i18n";
+import type { Language } from "../types/localization";
+import {resolveVariant,type variantOptions} from '../types/visual';
+import { localizedPath } from '../lib/paths';
+import type {EditorialImage} from '../types/content';
+interface Props { languages?: {language:Language; href:string}[]; variant?:typeof variantOptions.header[number]; name: string; links:{href:string;label:string}[]; logo?:EditorialImage|null; homeHref?:string; signature:string; }
+const { name, links:items, logo, homeHref,signature,languages=[] } = Astro.props;
+
+const pathFor=(path:string)=>localizedPath(path, Astro.locals);
+const locale=(Astro.locals as {locale?:Language}).locale ?? "es";
+const copy = dictionary(locale);
+const languageLabel = {es:'Idioma',en:'Language',de:'Sprache',fr:'Langue',it:'Lingua',pt:'Idioma'}[locale];
+const links = items.map(link => ({...link,href:pathFor(link.href)}));
+---
+<header data-variant={resolveVariant('header',Astro.props.variant)} class="site-header wrap" transition:name="site-header" transition:animate="none">
+ <a href={homeHref ? pathFor(homeHref) : undefined} class="wordmark" aria-label={`${name} · ${copy.home}`}><BrandMark {name} {logo}/><span>{signature}</span></a>
+ <div class="header-navigation">
+ <nav aria-label={copy.primaryNav}>{links.map(link => <a href={link.href} data-astro-prefetch aria-current={Astro.url.pathname === link.href ? 'page' : undefined}>{link.label}</a>)}</nav>
+ {languages.length > 1 && <>
+  <div class="language-switch">
+   <select aria-label={languageLabel} data-language-select data-current-language={locale}>
+    {languages.map(({language,href}) => <option value={language} data-language-url={href} lang={language} selected={language===locale}>{language.toUpperCase()}</option>)}
+   </select>
+  </div>
+  <noscript>
+   <style>.language-switch { display:none !important }</style>
+   <nav class="language-fallback" aria-label={languageLabel}>
+    {languages.map(({language,href}) => <a href={href} hreflang={language} lang={language} aria-current={language===locale?'page':undefined}>{language.toUpperCase()}</a>)}
+   </nav>
+  </noscript>
+ </>}
+ </div>
+</header>
+<script>
+  import { navigate } from 'astro:transitions/client';
+  import { menuHash } from '../lib/menu-navigation';
+
+  let header: HTMLElement | null;
+  let navigation: HTMLElement | null;
+  let picker: HTMLSelectElement | null;
+  const mobile = matchMedia('(max-width: 700px)');
+  function measureHeader() {
+    if (!header || !navigation) return;
+    const inset = mobile.matches ? navigation.offsetTop : 0;
+    document.documentElement.style.setProperty('--header-inset', inset+'px');
+    document.documentElement.style.setProperty('--header-visible-height', (header.offsetHeight-inset)+'px');
+  }
+  const headerObserver = new ResizeObserver(measureHeader);
+  function mount() {
+    headerObserver.disconnect();
+    header = document.querySelector('.site-header');
+    navigation = header?.querySelector('.header-navigation') ?? null;
+    picker = header?.querySelector('[data-language-select]') ?? null;
+    if (picker) picker.value = picker.dataset.currentLanguage ?? '';
+    if (header) headerObserver.observe(header);
+    if (navigation) headerObserver.observe(navigation);
+    measureHeader();
+  }
+  document.addEventListener('change', (event) => {
+    if (!picker || event.target !== picker) return;
+    const destination = picker.selectedOptions[0]?.dataset.languageUrl;
+    if (!destination) return;
+    const menu = document.querySelector<HTMLElement>('[data-category-menu]');
+    void navigate(destination + (menu?.dataset.languageHash ? menuHash(menu.dataset.languageHash) : ''), {sourceElement:picker});
+  });
+  document.addEventListener('astro:page-load', mount);
+  window.addEventListener('pageshow', mount);
+  mobile.addEventListener('change', measureHeader);
+  mount();
+</script>

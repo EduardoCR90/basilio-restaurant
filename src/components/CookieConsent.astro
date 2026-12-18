@@ -1,0 +1,111 @@
+---
+import {uiCopy} from "../lib/i18n";
+import type {Language} from "../types/localization";
+import {localizedPath} from "../lib/paths";
+
+interface Props { tenant: string; }
+const {tenant}=Astro.props;
+const locale=(Astro.locals as {locale?:Language}).locale ?? "es";
+const labels=uiCopy(locale);
+const essential={es:"Necesarias",en:"Essential",de:"Notwendig",fr:"Nécessaires",it:"Necessari",pt:"Essenciais"}[locale];
+const explanation={
+  es:"Si aceptas, mediremos visitas y acciones como abrir la carta. Guardaremos un identificador de analítica en este navegador. Puedes retirarlo desde el pie de página.",
+  en:"If you accept, we measure visits and actions such as opening the menu. We store an analytics identifier in this browser. You can withdraw consent in the footer.",
+  de:"Mit Ihrer Einwilligung messen wir Besuche und Aktionen wie das Öffnen der Karte. Ein Analysekennzeichen wird im Browser gespeichert. Sie können Ihre Einwilligung in der Fußzeile widerrufen.",
+  fr:"Si vous acceptez, nous mesurons les visites et les actions, comme l’ouverture du menu. Un identifiant de mesure est enregistré dans ce navigateur. Vous pouvez retirer votre accord dans le pied de page.",
+  it:"Con il consenso misuriamo visite e azioni, come l’apertura del menù. Un identificatore è salvato nel browser. Puoi revocare il consenso nel piè di pagina.",
+  pt:"Se aceitar, medimos visitas e ações, como abrir a ementa. Guardamos um identificador de análise no navegador. Pode retirar o consentimento no rodapé.",
+}[locale];
+---
+<div data-cookie-consent={tenant}>
+  <dialog aria-labelledby="cookie-title">
+    <form>
+      <h2 id="cookie-title">{labels.cookieTitle}</h2>
+      <p>{labels.cookieIntro}</p>
+      <p>{explanation}</p>
+      <p><a href={localizedPath("/privacidad/", Astro.locals)}>{labels.privacyPolicy}</a>
+        · <a href={localizedPath("/cookies/", Astro.locals)}>{labels.cookiePolicy}</a></p>
+      <fieldset>
+        <legend>{labels.purposes}</legend>
+        <label><input type="checkbox" checked disabled /> {essential}</label>
+        <label><input name="analytics" type="checkbox" /> Google Analytics</label>
+      </fieldset>
+      <div class="cookie-actions">
+        <button type="submit" value="reject">{labels.reject}</button>
+        <button type="submit" value="accept">{labels.accept}</button>
+        <button type="submit" value="custom">{labels.save}</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+<script>
+  import {rejected, readConsent, writeConsent, type Choices} from "../lib/consent";
+  import {applyAnalytics} from "../lib/analytics-browser";
+  let current: Choices = rejected;
+  const apply = (choices: Choices) => {
+    current=choices;
+    applyAnalytics(choices.analytics);
+  };
+  const init = () => {
+    const host=document.querySelector<HTMLElement>("[data-cookie-consent]");
+    if(!host || host.dataset.ready) return;
+    host.dataset.ready="true";
+    const dialog=host.querySelector("dialog")!;
+    const form=dialog.querySelector("form")!;
+    const key=`restaurant-consent:${location.host}:${host.dataset.cookieConsent}`;
+    const version="ga4-private:" + document.documentElement.dataset.analyticsId;
+    let storage: Storage | undefined;
+    try { storage=window.localStorage; } catch { /* Do not load optional services. */ }
+    const saved=storage ? readConsent(storage,key,version,Date.now()) : null;
+    const open=()=> {
+      (form.elements.namedItem("analytics") as HTMLInputElement).checked=current.analytics;
+      if(!dialog.open) dialog.showModal();
+    };
+    if(saved) apply(saved);
+    else {
+      apply(rejected);
+      const page = document.documentElement.dataset.analyticsPage;
+      if (page !== "privacidad" && page !== "cookies" && page !== "aviso-legal") open();
+    }
+    form.addEventListener("submit",event=>{
+      event.preventDefault();
+      const value=event.submitter instanceof HTMLButtonElement ? event.submitter.value : "custom";
+      const choice={...rejected, analytics:value==="accept" ||
+        (value==="custom" && (form.elements.namedItem("analytics") as HTMLInputElement).checked)};
+      if(storage) writeConsent(storage,key,version,choice,Date.now());
+      apply(choice);
+      dialog.close();
+    });
+  };
+  document.addEventListener("click",event=>{
+    if(event.target instanceof Element && event.target.closest("[data-open-cookie-consent]")) {
+      const dialog=document.querySelector<HTMLDialogElement>("[data-cookie-consent] dialog");
+      if(dialog && !dialog.open) {
+        const field=dialog.querySelector<HTMLInputElement>('[name="analytics"]');
+        if(field) field.checked=current.analytics;
+        dialog.showModal();
+      }
+    }
+  });
+  document.addEventListener("astro:page-load",init);
+  window.addEventListener("storage", event => {
+    if (event.key?.startsWith("restaurant-consent:" + location.host + ":")) {
+      const host = document.querySelector<HTMLElement>("[data-cookie-consent]");
+      if (host) {
+        delete host.dataset.ready;
+        apply(rejected);
+        // Re-evaluate the saved decision on the next navigation or reload.
+      }
+    }
+  });
+</script>
+<style>
+  dialog{max-width:min(36rem,calc(100vw - 2rem));padding:1.5rem;color:var(--ink);background:var(--paper);border:1px solid var(--ink)}
+  dialog::backdrop{background:rgb(0 0 0 / 55%)}
+  fieldset{margin-block:1rem}
+  label{display:block;margin:.4rem 0}
+  .cookie-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+  button{font:inherit;padding:.55rem .8rem;border:1px solid var(--color-button-border,var(--ink));background:var(--color-button-background,var(--color-primary,var(--ink)));color:var(--color-button-text,var(--color-on-primary,var(--paper)));cursor:pointer}
+  button:hover{background:var(--color-button-hover-background,var(--color-button-background,var(--color-primary,var(--ink))));color:var(--color-button-hover-text,var(--color-button-text,var(--color-on-primary,var(--paper))));}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--color-focus,var(--accent));outline-offset:3px}
+</style>

@@ -1,0 +1,138 @@
+---
+import { menuNavigationLabels } from '../lib/i18n';
+import { categoryAnchor, categoryIndex, fullMenu, menuHash } from '../lib/menu-navigation';
+import { siteCopy } from '../lib/editorial';
+import type { Content } from '../types/content';
+import type { Language } from '../types/localization';
+import Photo from './Photo.astro';
+import MenuDish from './MenuDish.astro';
+import '../styles/color-controls.css';
+import '../styles/menu-browser.css';
+
+interface Props {
+  categories: Content['categories']; dishes: Content['dishes']; settings: Content['settings'];
+  anchors?: Record<string,string>; prefix?: string;
+}
+const { categories, dishes, settings, anchors, prefix = '' } = Astro.props;
+const labels = menuNavigationLabels((Astro.locals as { locale?: Language }).locale);
+const copy = siteCopy(settings).menu;
+const byCategory = new Map<string, Content['dishes']>();
+for (const dish of dishes) {
+  const items = byCategory.get(dish.categoryId);
+  if (items) items.push(dish);
+  else byCategory.set(dish.categoryId,[dish]);
+}
+const groups = categories.map((category) => {
+  const items = byCategory.get(category._id) ?? [];
+  return {
+    category, items, anchor: anchors?.[category._id] ?? categoryAnchor(category),
+    legacy: `${prefix}categoria-${category._id}`,
+    cover: items.find((dish) => dish.available && dish.image)?.image ?? items.find((dish) => dish.image)?.image,
+  };
+});
+---
+<div class="menu-browser wrap" data-category-menu>
+  <section id={categoryIndex} data-menu-index aria-labelledby="menu-category-title">
+    <div class="menu-browser-index-heading">
+      <h2 id="menu-category-title" tabindex="-1">{labels.categories}</h2>
+      {groups.length > 0 && <a class="menu-browser-action menu-browser-full color-token-primary" href={menuHash(fullMenu)} data-menu-link>{labels.all}</a>}
+    </div>
+    {groups.length > 0 ? <nav aria-labelledby="menu-category-title">
+      <ul class="menu-browser-grid">
+        {groups.map(({category,anchor,cover}) => <li>
+          <a class:list={['menu-browser-tile color-token-card', { 'menu-browser-text-only': !cover }]} href={menuHash(anchor)} data-menu-link>
+            {cover && <Photo image={{...cover,alt:''}} widths={[240,400,640]} dimensions={[400,250]} sizes="(max-width:720px) 45vw, 22rem"/>}
+            <span class="menu-browser-label"><span>{category.name}</span><span class="menu-browser-arrow" aria-hidden="true">→</span></span>
+          </a>
+        </li>)}
+      </ul>
+    </nav> : <p class="empty-state">{copy.emptyMenu}</p>}
+  </section>
+  {groups.length > 0 && <div id={fullMenu} class="menu-browser-results" data-menu-results>
+    <a class="menu-browser-action" href={menuHash(categoryIndex)} data-menu-link><span aria-hidden="true">←</span> {labels.back}</a>
+    <h2 data-full-menu-title tabindex="-1">{labels.menu}</h2>
+    <div class="menu-browser-categories">
+      {groups.map(({category,anchor,legacy,items}) => <section class="menu-browser-section" id={anchor}
+        data-category-id={category._id} data-menu-legacy={legacy} aria-labelledby={anchor+'-title'}>
+        <span class="menu-browser-legacy" id={legacy} aria-hidden="true"></span>
+        <h2 id={anchor+'-title'} tabindex="-1" data-category-title>{category.name}</h2>
+        {category.note && <p class="menu-browser-note">{category.note}</p>}
+        {items.map((dish) => <MenuDish {dish} {copy} photo="thumbnail"/>)}
+        {!items.length && <p class="empty-state">{copy.emptyCategory}</p>}
+        <a class="menu-browser-action color-token-link menu-browser-end-category" href={menuHash(categoryIndex)} data-menu-link>{labels.back} <span aria-hidden="true">↑</span></a>
+      </section>)}
+    </div>
+    <p class="menu-disclaimer">{copy.disclaimer}</p>
+    <a class="menu-browser-action color-token-link menu-browser-end-menu" href={menuHash(categoryIndex)} data-menu-link>{labels.back} <span aria-hidden="true">↑</span></a>
+  </div>}
+</div>
+
+<script>
+  import { navigate } from 'astro:transitions/client';
+  import { fullMenu, menuDestination, menuHash } from '../lib/menu-navigation';
+  let mounted: HTMLElement | null = null;
+  let controller: AbortController | undefined;
+
+  function mountMenu() {
+    const root = document.querySelector<HTMLElement>('[data-category-menu]');
+    if (root === mounted) return;
+    controller?.abort();
+    mounted = root;
+    const index = root?.querySelector<HTMLElement>('[data-menu-index]');
+    const results = root?.querySelector<HTMLElement>('[data-menu-results]');
+    const allTitle = results?.querySelector<HTMLElement>('[data-full-menu-title]');
+    if (!root || !index || !results || !allTitle) return;
+
+    const sections = [...results.querySelectorAll<HTMLElement>('[data-category-id]')];
+    const destinations = sections.map((section) => ({id:section.dataset.categoryId!,anchor:section.id,legacy:section.dataset.menuLegacy}));
+    const links = [...index.querySelectorAll<HTMLAnchorElement>('[data-menu-link]')];
+    controller = new AbortController();
+    const options = {signal:controller.signal};
+    let lastHash: string | undefined;
+    let lastAnchor: string | undefined;
+
+    function display(moveFocus: boolean, refresh = false) {
+      const hash = location.hash;
+      if (hash === lastHash && !refresh) return;
+      lastHash = hash;
+      const destination = menuDestination(hash, destinations);
+      // Let unrelated hashes, including the skip link, keep their native behavior.
+      if (!destination && root!.dataset.view) return;
+      const view = destination?.view ?? 'categories';
+      const selected = destination?.view === 'category' ? sections.find((section) => section.dataset.categoryId === destination.id) : undefined;
+      root!.dataset.view = view;
+      index!.hidden = view !== 'categories';
+      results!.hidden = view === 'categories';
+      allTitle!.hidden = view !== 'all';
+      sections.forEach((section) => { section.hidden = view === 'category' && section !== selected; });
+      root!.dataset.languageHash = selected?.id ?? (view === 'all' ? fullMenu : '');
+
+      if (moveFocus) {
+        const heading = selected?.querySelector<HTMLElement>('[data-category-title]') ?? allTitle;
+        const previous = lastAnchor && links.find((link) => link.hash === menuHash(lastAnchor!));
+        const focus = view === 'categories' ? previous || index!.querySelector('h2') : heading;
+        (focus as HTMLElement | null)?.focus({preventScroll:true});
+        (view === 'categories' ? index : results)!.scrollIntoView({block:'start',behavior:'instant'});
+      }
+      if (selected) lastAnchor = selected.id;
+      else if (view === 'all') lastAnchor = fullMenu;
+    }
+
+    root.addEventListener('click', async (event) => {
+      if (!(event.target instanceof Element) || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[data-menu-link]');
+      if (!link || !menuDestination(link.hash, destinations)) return;
+      event.preventDefault();
+      // Let the same router record both menu hashes and cross-page history.
+      if (link.hash !== location.hash) await navigate(link.href, {sourceElement:link});
+      requestAnimationFrame(() => display(true, true));
+    }, options);
+    window.addEventListener('popstate', () => display(true), options);
+    window.addEventListener('hashchange', () => display(true), options);
+    const initial = menuDestination(location.hash, destinations);
+    display(Boolean(location.hash && initial?.view !== 'categories' && initial));
+  }
+  document.addEventListener('astro:page-load', mountMenu);
+  mountMenu();
+</script>

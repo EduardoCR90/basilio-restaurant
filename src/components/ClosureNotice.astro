@@ -1,0 +1,60 @@
+---
+import type { Language } from '../types/localization';
+import { closureMessage } from '../lib/scheduling';
+interface Props { dates: string[]; timeZone: string; locale: Language; message?: string | null }
+const { dates, timeZone, locale, message } = Astro.props;
+---
+<aside class="closure-notice" data-closure-dates={dates.join(',')} data-closure-time-zone={timeZone} hidden>
+  <p role="status" aria-atomic="true">{closureMessage(locale, message)}</p>
+</aside>
+<script>
+  import { nextRestaurantDay, restaurantDate } from '../lib/scheduling';
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let observed: HTMLElement | null = null;
+  const observer = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--closure-notice-height', `${observed?.offsetHeight ?? 0}px`);
+  });
+  function showToday() {
+    clearTimeout(timer);
+    const notice = document.querySelector<HTMLElement>('[data-closure-dates]');
+    if (notice !== observed) {
+      observer.disconnect();
+      observed = notice;
+      if (notice) observer.observe(notice);
+      else document.documentElement.style.removeProperty('--closure-notice-height');
+    }
+    if (!notice?.dataset.closureTimeZone) return;
+    try {
+      const dateAt = restaurantDate(notice.dataset.closureTimeZone);
+      const dates = new Set(notice.dataset.closureDates?.split(','));
+      const now = Date.now();
+      notice.hidden = !dates.has(dateAt(now));
+      const nextDay = nextRestaurantDay(now, dateAt);
+      timer = setTimeout(showToday, Math.max(100, nextDay - now));
+    } catch {
+      notice.hidden = true;
+    }
+  }
+  showToday();
+  document.addEventListener('astro:page-load', showToday);
+  document.addEventListener('astro:before-swap', () => clearTimeout(timer));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') showToday();
+  });
+</script>
+<style>
+  .closure-notice {
+    position:sticky;
+    top:0;
+    z-index:12;
+    padding:.55rem 1rem;
+    color:#fff;
+    background:#a31722;
+    text-align:center;
+    font-weight:600;
+    overflow-wrap:anywhere;
+  }
+  .closure-notice p { margin:0; }
+  .closure-notice[hidden] { display:none; }
+</style>

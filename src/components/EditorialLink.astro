@@ -1,0 +1,10 @@
+---
+import LinkArrow from "./LinkArrow.astro";
+import {editorialHref} from '../lib/paths';
+import {visibleEditorialLink} from '../lib/editorial';
+import type {Content} from '../types/content';
+interface Props {content:Content;link:{label:string;href:string}|null;}
+const {content,link}=Astro.props;
+const href = link && editorialHref(link.href, Astro.locals, Astro.site);
+---
+{link && href && visibleEditorialLink(content,link) && <a class="text-link" href={href} data-astro-prefetch>{link.label} <LinkArrow/></a>}

@@ -1,0 +1,15 @@
+---
+import MenuBlock from './MenuBlock.astro';
+import {resolveBlocks} from '../../lib/blocks';
+import {blockRegistry} from './registry';
+import type {Content} from '../../types/content';
+interface Props {blocks:unknown[];content:Content;menuNavigation?:boolean;menuAnchors?:Record<string,string>;}
+const {blocks,content,menuNavigation,menuAnchors} = Astro.props;
+const resolved = resolveBlocks(blocks);
+const mainMenu = menuNavigation ? resolved.findIndex((block) => block._type === 'menuSection') : -1;
+---
+{resolved.map((block,index) => {
+ if (index === mainMenu && block._type === "menuSection") return <MenuBlock {block} {content} {index} interactive anchors={menuAnchors}/>;
+ const Component = blockRegistry[block._type];
+ return <Component block={block as never} content={content} index={index}/>;
+})}

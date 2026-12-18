@@ -1,0 +1,7 @@
+---
+import type {BlockOf} from '../../types/blocks';
+import '../../styles/color-controls.css';
+interface Props {block:BlockOf<'divider'>;}
+const {block} = Astro.props;
+---
+<div class:list={['wrap','block-divider',`space-${block.spacing}`]} aria-hidden="true">{block.line && <hr class="color-token-rule"/>}</div>

@@ -1,0 +1,15 @@
+---
+import {sectionEnabled} from '../lib/editorial';
+import PageIntro from '../components/PageIntro.astro';
+import MenuBrowser from './MenuBrowser.astro';
+import {getMenu} from '../lib/pages';
+import type { ContentResult } from '../types/content';
+interface Props {data:ContentResult;}
+const {data} = Astro.props;
+const page = data.content.pages.find(p => p.slug === 'carta')!;
+---
+
+ <PageIntro {...page} menu/>
+ {sectionEnabled(page,'menu') && <MenuBrowser {...getMenu(data.content)} settings={data.content.settings} anchors={data.menuAnchors}/>}
+
+

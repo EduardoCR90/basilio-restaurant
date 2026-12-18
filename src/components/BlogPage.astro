@@ -1,0 +1,49 @@
+---
+import { dictionary } from "../lib/i18n";
+import type { Language } from "../types/localization";
+import type {ContentResult} from '../types/content';
+import {localizedPath} from '../lib/paths';
+import Photo from './Photo.astro';
+import RichText from './blocks/RichText.astro';
+
+interface Props { data:ContentResult; slug:string }
+const {data,slug}=Astro.props;
+const post=data.content.posts.find(item=>slug===`blog/${item.slug}`);
+const date = new Intl.DateTimeFormat(data.content.locale ?? 'es-ES',{dateStyle:'long',timeZone:'UTC'});
+const structured=post && !post.noindex && data.source==='sanity' && !data.content.settings.isFictional ? {
+ '@context':'https://schema.org','@type':'BlogPosting',headline:post.title,description:post.excerpt,
+ image:post.image.url,datePublished:post.publishedAt,mainEntityOfPage:new URL(Astro.url.pathname,Astro.site).href,
+ publisher:{'@type':'Organization',name:data.content.settings.name},
+}:null;
+const pathFor=(path:string)=>localizedPath(path, Astro.locals);
+const documentLocale=(Astro.locals as {locale?:Language}).locale ?? "es";
+const copy = dictionary(documentLocale);
+---
+{structured && <script type="application/ld+json" set:html={JSON.stringify(structured).replaceAll('<',String.raw`\u003c`)}/>}
+{post ? <article class="wrap blog-entry">
+  <header><time datetime={post.publishedAt}>{date.format(new Date(post.publishedAt))}</time>
+    <h1>{post.title}</h1><p>{post.excerpt}</p></header>
+  <Photo image={post.image} eager/>
+  <div class="blog-copy"><RichText body={post.body}/></div>
+  <a href={pathFor('/blog/')}>{copy.backBlog}</a>
+</article> : <section class="wrap blog-index">
+  <h1>{copy.blog}</h1>
+  {data.content.posts.length ? <ul>
+    {data.content.posts.map(entry=><li><article>
+      <a href={pathFor(`/blog/${entry.slug}/`)}><Photo image={entry.image} sizes="(max-width: 700px) 100vw, 45vw"/><h2>{entry.title}</h2></a>
+      <time datetime={entry.publishedAt}>{date.format(new Date(entry.publishedAt))}</time><p>{entry.excerpt}</p>
+    </article></li>)}
+  </ul> : <p>{copy.emptyBlog}</p>}
+</section>}
+<style>
+.blog-index,.blog-entry{padding-block:var(--space)}
+.blog-index ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:var(--space)}
+.blog-index article{border-bottom:1px solid var(--line);padding-bottom:1.75rem}
+.blog-index img,.blog-entry img{width:100%;object-fit:cover;height:auto;aspect-ratio:3/2}
+.blog-index a,.blog-entry a{text-underline-offset:.25em}
+.blog-entry header,.blog-copy{max-width:var(--reading-width,72ch);margin-inline:auto}
+.blog-entry img{aspect-ratio:16/9}
+.blog-entry header,.blog-copy{margin-block:2rem}
+.blog-index time,.blog-entry time{color:var(--muted)}
+:global([data-preset="elegant"]) .blog-index ul,:global([data-preset="modern"]) .blog-index ul{grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+</style>

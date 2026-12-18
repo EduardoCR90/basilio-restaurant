@@ -1,0 +1,16 @@
+---
+import type {RichContent} from '../../types/blocks';
+import {editorialHref} from '../../lib/paths';
+interface Props {paragraph:RichContent[number];inList?:boolean;}
+const {paragraph,inList=false} = Astro.props;
+const Tag = inList ? 'li' : paragraph.style === 'normal' ? 'p' : paragraph.style;
+const pathFor=(path:string)=>editorialHref(path, Astro.locals, Astro.site);
+---
+<Tag>{paragraph.children.map(span => {
+ const link = paragraph.markDefs.find(def => span.marks.includes(def._key));
+ const Weight = span.marks.includes('strong') ? 'strong' : 'span';
+ const Underline = span.marks.includes('underline') ? 'u' : 'span';
+ const Emphasis = span.marks.includes('em') ? 'em' : 'span';
+ const href = link && pathFor(link.href);
+ return href ? <a href={href}><Weight><Emphasis><Underline>{span.text}</Underline></Emphasis></Weight></a> : <Weight><Emphasis><Underline>{span.text}</Underline></Emphasis></Weight>;
+})}</Tag>

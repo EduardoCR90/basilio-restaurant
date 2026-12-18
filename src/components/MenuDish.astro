@@ -1,0 +1,25 @@
+---
+import {dictionary} from '../lib/i18n';
+import {dishAllergenLabels} from '../types/allergens';
+import {formatPrice} from '../lib/format';
+import type {Language} from '../types/localization';
+import type {Dish} from '../types/content';
+import Photo from './Photo.astro';
+interface Props {dish: Dish; copy: {noAllergens:string;unavailable:string}; photo: 'full' | 'thumbnail' | 'none';}
+const {dish,copy,photo}=Astro.props;
+const locale = (Astro.locals as {locale?: Language}).locale ?? 'es';
+const allergens = dishAllergenLabels(dish.allergenCodes, dish.allergens);
+---
+<article class:list={['menu-dish', {unavailable: !dish.available}]}>
+  {dish.image && photo === 'thumbnail' && <div class="menu-dish-photo">
+    <Photo image={dish.image} sizes="(max-width: 720px) 80px, 144px" widths={[160,240,400]} dimensions={[160,135]}/>
+  </div>}
+  {dish.image && photo === 'full' && <Photo image={dish.image} sizes="(max-width:700px) 100vw, 40vw"/>}
+  <div class={photo === 'thumbnail' ? 'menu-dish-copy' : undefined}>
+    <h3>{dish.name}</h3>
+    {photo === 'thumbnail' && <span class="price">{formatPrice(dish.price)}</span>}
+    <p>{dish.description}</p>
+    <small>{allergens.length ? `${dictionary(locale).allergens}: ${allergens.join(', ')}` : copy.noAllergens}{!dish.available && ` · ${copy.unavailable}`}</small>
+  </div>
+  {photo !== 'thumbnail' && <span class="price">{formatPrice(dish.price)}</span>}
+</article>
